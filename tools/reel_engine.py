@@ -21,6 +21,7 @@ config 예시:
 - light: 흰 배경 사진이면 true → 글씨가 어두운색, 그림자 없음
 - fx: 0~1(가로 어디를 보여줄지, 기본 0.5)
 - pos: 장면별 글씨 위치 top|center|bottom|low (착용컷에서 가방을 가리지 않게)
+- end.pos: 엔딩 글씨 위치 top|center (기본 아래)
 - top_logo: true면 매 장면 상단 로고(지침서 v2 기본은 꺼짐)
 - beats: 장면 길이를 음악 박자 수로 지정(없으면 bpm에 맞춰 약 2초). 장면 전환이 박자에 딱 맞음
 """
@@ -296,7 +297,7 @@ def main(cfg):
             HEAD[i].draw(fr, ty + gap, INK if Lg else WHITE, lt - 0.18, out=out, shadow=shd)
             if sc[i].get("sub"): SUB[i].draw(fr, ty + gap * 2 - 8, GREY if Lg else LGREY, lt - 0.3, stagger=0.012, out=out, blur=5, rise=10, shadow=shd)
         if t >= ENDS:
-            lt = t - ENDS; EY = 1330
+            lt = t - ENDS; EY = {"top": 420, "center": 860}.get(e.get("pos"), 1330)  # 엔딩 글씨 위치(가방 안 가리게)
             eEn.draw(fr, EY - 10, GOLDL, lt - 0.25, blur=4, rise=8); eKr.draw(fr, EY + 62, WHITE, lt - 0.32, shadow=0.3)
             bk = ease((lt - 0.7) / 0.5)
             if bk > 0 and e.get("cta", "x"):  # cta "" 이면 버튼 없음
