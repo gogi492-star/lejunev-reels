@@ -703,6 +703,72 @@
    "cta": "댓글에 '링크' 쓰면 DM으로",
    "video": "reels/leju_pocketcooler_20261129b.mp4",
    "note": "착용컷 → 짐 넣는 장면 위주로 다시 만듦"
+  },
+  {
+   "date": "2026-11-30 20:50",
+   "product": "리쥬보스턴롤 S",
+   "format": "outfit3",
+   "transition": "fade",
+   "text": "top",
+   "music": "moody",
+   "hook": "가방 하나로 3가지 룩",
+   "cta": "프로필 링크에서 보기",
+   "video": "reels/leju_bostonroll_s_20261130.mp4"
+  },
+  {
+   "date": "2026-12-01 20:50",
+   "product": "리쥬네브 울리스누피",
+   "format": "sendfriend",
+   "transition": "whip",
+   "text": "top",
+   "music": "bouncy",
+   "hook": "호피 좋아하는 친구 태그",
+   "cta": "댓글에 '링크' 남기면 DM",
+   "video": "reels/leju_woollysnoopy_leopard_20261201.mp4"
+  },
+  {
+   "date": "2026-12-02 20:50",
+   "product": "리쥬가죽미토",
+   "format": "lookbook",
+   "transition": "stack",
+   "text": "top",
+   "music": "chill",
+   "hook": "어떤 룩에도 툭",
+   "cta": "프로필 링크에서 구경하기",
+   "video": "reels/leju_leathermito_20261202.mp4"
+  },
+  {
+   "date": "2026-12-03 20:50",
+   "product": "리쥬네브 미키테디백",
+   "format": "pickcolor",
+   "transition": "flash",
+   "text": "top",
+   "music": "upbeat",
+   "hook": "너는 어떤 색? 댓글로",
+   "cta": "고른 번호 댓글로",
+   "video": "reels/leju_mickeyteddy_v2_20261203.mp4"
+  },
+  {
+   "date": "2026-12-04 20:50",
+   "product": "로프숄더",
+   "format": "forwho",
+   "transition": "whip",
+   "text": "center",
+   "music": "acoustic",
+   "hook": "통학러에게 추천",
+   "cta": "프로필 링크에서 보기",
+   "video": "reels/leju_ropeshoulder_20261204.mp4"
+  },
+  {
+   "date": "2026-12-05 20:50",
+   "product": "리쥬네브 체커스누피",
+   "format": "lookbook",
+   "transition": "stack",
+   "text": "top",
+   "music": "bouncy",
+   "hook": "겨울엔 체크 하나",
+   "cta": "저장해두고 천천히",
+   "video": "reels/leju_checkersnoopy_v2_20261205.mp4"
   }
  ]
 }
