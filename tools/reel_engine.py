@@ -292,12 +292,13 @@ def main(cfg):
             if i == 0 and cfg.get("instant"): lt = lt + 1.5  # 첫 화면 글씨를 0초부터 완성 상태로
             Lg = sc[i].get("light", False); shd = 0 if Lg else 0.35
             ty = 1330 if Lg else TY  # 흰 배경 상품컷은 가방 아래에 글씨
-            if sc[i].get("pos"): ty = {"top": 300, "center": 860, "bottom": 1330, "low": 1560}[sc[i]["pos"]]  # 장면별 글씨 위치(가방 안 가리게)
+            if sc[i].get("ty") is not None: ty = int(sc[i]["ty"])
+            elif sc[i].get("pos"): ty = {"top": 300, "center": 860, "bottom": 1330, "low": 1560}[sc[i]["pos"]]  # 장면별 글씨 위치(가방 안 가리게)
             if sc[i].get("label"): LAB[i].draw(fr, ty, SAGE if Lg else GOLDL, lt - 0.12, out=out, blur=4, rise=8, shadow=shd)
             HEAD[i].draw(fr, ty + gap, INK if Lg else WHITE, lt - 0.18, out=out, shadow=shd)
             if sc[i].get("sub"): SUB[i].draw(fr, ty + gap * 2 - 8, GREY if Lg else LGREY, lt - 0.3, stagger=0.012, out=out, blur=5, rise=10, shadow=shd)
         if t >= ENDS:
-            lt = t - ENDS; EY = {"top": 420, "center": 860}.get(e.get("pos"), 1330)  # 엔딩 글씨 위치(가방 안 가리게)
+            lt = t - ENDS; EY = int(e["ty"]) if e.get("ty") is not None else {"top": 420, "center": 860}.get(e.get("pos"), 1330)  # 엔딩 글씨 위치(가방 안 가리게)
             eEn.draw(fr, EY - 10, GOLDL, lt - 0.25, blur=4, rise=8); eKr.draw(fr, EY + 62, WHITE, lt - 0.32, shadow=0.3)
             bk = ease((lt - 0.7) / 0.5)
             if bk > 0 and e.get("cta", "x"):  # cta "" 이면 버튼 없음
