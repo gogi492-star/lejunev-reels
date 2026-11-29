@@ -19,6 +19,9 @@ config 예시:
 }
 - focus: 0~1(세로 어디를 보여줄지) 또는 "contain"(흰 배경 상품컷·컬러표: 자동으로 여백 잘라 크게)
 - light: 흰 배경 사진이면 true → 글씨가 어두운색, 그림자 없음
+- fx: 0~1(가로 어디를 보여줄지, 기본 0.5)
+- pos: 장면별 글씨 위치 top|center|bottom|low (착용컷에서 가방을 가리지 않게)
+- top_logo: true면 매 장면 상단 로고(지침서 v2 기본은 꺼짐)
 - beats: 장면 길이를 음악 박자 수로 지정(없으면 bpm에 맞춰 약 2초). 장면 전환이 박자에 딱 맞음
 """
 import json, sys, subprocess, tempfile, wave, os, math
@@ -59,7 +62,7 @@ def rmask(w, h, r):
     m = Image.new("L", (w * 2, h * 2), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, w * 2 - 1, h * 2 - 1], r * 2, fill=255)
     return np.asarray(m.resize((w, h), Image.LANCZOS), np.float32) / 255
 
-def prep(path, focus=0.5):
+def prep(path, focus=0.5, fx=0.5):
     """사진을 화면(1.1배 여유) 크기로 준비. contain이면 여백 자동 제거 후 크게 배치."""
     im = Image.open(path).convert("RGB"); bw, bh = int(W * 1.1), int(H * 1.1)
     if focus == "contain":
@@ -75,7 +78,7 @@ def prep(path, focus=0.5):
         c = Image.new("RGB", (bw, bh), col); c.paste(r, ((bw - r.width) // 2, int(top + (boxh - r.height) / 2))); return c
     sc = max(bw / im.width, bh / im.height); r = im.resize((int(im.width * sc) + 1, int(im.height * sc) + 1), Image.LANCZOS)
     if sc > 1.6: r = r.filter(ImageFilter.UnsharpMask(2, 90, 2))
-    x = (r.width - bw) // 2; y = int((r.height - bh) * float(focus)); return r.crop((x, y, x + bw, y + bh))
+    x = int((r.width - bw) * float(fx)); y = int((r.height - bh) * float(focus)); return r.crop((x, y, x + bw, y + bh))
 
 def frame_of(big, z):
     """z(0~1)만큼 천천히 확대된 화면 한 장"""
@@ -215,7 +218,7 @@ def main(cfg):
     durs = [s.get("beats", max(2, round(2.0 / beat))) * beat for s in sc]
     starts = [float(x) for x in np.cumsum([0] + durs[:-1])]; ENDS = float(sum(durs)); DUR = ENDS + e.get("beats", max(4, round(3.6 / beat))) * beat
     N = int(DUR * FPS)
-    IMG = [prep(s["src"], s.get("focus", 0.5)) for s in sc]; HERO = prep(e["src"], e.get("focus", 0.4))
+    IMG = [prep(s["src"], s.get("focus", 0.5), s.get("fx", 0.5)) for s in sc]; HERO = prep(e["src"], e.get("focus", 0.4), e.get("fx", 0.5))
     # 글씨 스타일
     if tstyle == "center": hf, sf, lf, TY = S("Black", 92), S("Medium", 40), S("Medium", 26), 860
     elif tstyle == "top": hf, sf, lf, TY = S("Bold", 64), S("Regular", 34), S("Medium", 24), 330
@@ -278,7 +281,8 @@ def main(cfg):
         kk = eexp((t - allst[cur]) / max(TR, 0.3)); lw_ = (1 if L_cur else 0) * kk + (1 if L_prv else 0) * (1 - kk)
         if cur == len(sc): fr *= 1 - 0.35 * ease((t - ENDS - 0.3) / 0.8)
         fr *= 1 - SCR * (1 - lw_)
-        comp(fr, LOGO, WHITE if lw_ < 0.5 else INK, W / 2 - lw / 2, 118, 1.0 if cfg.get("instant") else ease(t / 0.6))
+        if cfg.get("top_logo", False):  # 지침서 v2: 매 영상 상단 고정 로고 넣지 않음(기본 꺼짐)
+            comp(fr, LOGO, WHITE if lw_ < 0.5 else INK, W / 2 - lw / 2, 118, 1.0 if cfg.get("instant") else ease(t / 0.6))
         # 장면 글씨
         for i in range(len(sc)):
             lt = t - starts[i]; span = durs[i]
@@ -287,6 +291,7 @@ def main(cfg):
             if i == 0 and cfg.get("instant"): lt = lt + 1.5  # 첫 화면 글씨를 0초부터 완성 상태로
             Lg = sc[i].get("light", False); shd = 0 if Lg else 0.35
             ty = 1330 if Lg else TY  # 흰 배경 상품컷은 가방 아래에 글씨
+            if sc[i].get("pos"): ty = {"top": 300, "center": 860, "bottom": 1330, "low": 1560}[sc[i]["pos"]]  # 장면별 글씨 위치(가방 안 가리게)
             if sc[i].get("label"): LAB[i].draw(fr, ty, SAGE if Lg else GOLDL, lt - 0.12, out=out, blur=4, rise=8, shadow=shd)
             HEAD[i].draw(fr, ty + gap, INK if Lg else WHITE, lt - 0.18, out=out, shadow=shd)
             if sc[i].get("sub"): SUB[i].draw(fr, ty + gap * 2 - 8, GREY if Lg else LGREY, lt - 0.3, stagger=0.012, out=out, blur=5, rise=10, shadow=shd)
