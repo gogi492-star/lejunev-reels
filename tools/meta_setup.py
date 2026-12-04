@@ -27,7 +27,7 @@ if fb:
              client_id=env("META_APP_ID"), client_secret=env("META_APP_SECRET"), fb_exchange_token=fb)
     long_user = j["access_token"]; mask(long_user)
     pages = call("GET", f"{FB}/me/accounts", access_token=long_user, fields="id,name,access_token,instagram_business_account")["data"]
-    want = env("FB_PAGE_ID")
+    want = env("FB_PAGE_ID") or "175621155818502"  # Metricool에 연결된 리쥬네브 페이지
     page = next((p for p in pages if not want or p["id"] == want), None)
     if not page:
         raise SystemExit(f"페이스북 페이지를 찾지 못했습니다(받은 페이지 {len(pages)}개). 토큰 권한에 pages_show_list가 있는지 확인하세요.")
