@@ -1,0 +1,51 @@
+name: 릴스 자동 게시 (인스타·스레드)
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # 15분마다 예약표 확인 (깃허브 사정으로 몇 분 늦을 수 있음)
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "이 ID 한 줄만 지금 바로 올리기 (비우면 시간 된 것 전부)"
+        required: false
+      dry:
+        description: "시험만(실제 게시 안 함)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests cryptography
+      - name: 게시
+        env:
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          THREADS_APP_SECRET: ${{ secrets.THREADS_APP_SECRET }}
+          ONLY: ${{ inputs.only }}
+          DRY: ${{ inputs.dry }}
+        run: |
+          ARGS=()
+          if [ -n "$ONLY" ]; then ARGS+=(--only "$ONLY"); fi
+          if [ "$DRY" = "true" ]; then ARGS+=(--dry); fi
+          python tools/meta_publish.py "${ARGS[@]}"
+      - name: 결과 저장
+        run: |
+          git config user.name "lejunev-bot"
+          git config user.email "lejunev-bot@users.noreply.github.com"
+          git add schedule/queue.json secrets/tokens.enc 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "자동 게시 결과 기록"
+            git pull --rebase -q && git push -q
+          fi

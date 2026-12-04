@@ -1,0 +1,32 @@
+name: 메타 연결 설정 (처음 한 번)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests cryptography
+      - name: 토큰 교환·계정 확인
+        env:
+          META_APP_ID: ${{ secrets.META_APP_ID }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          FB_USER_TOKEN: ${{ secrets.FB_USER_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          THREADS_APP_SECRET: ${{ secrets.THREADS_APP_SECRET }}
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+        run: python tools/meta_setup.py
+      - name: 암호화된 토큰 저장
+        run: |
+          git config user.name "lejunev-bot"
+          git config user.email "lejunev-bot@users.noreply.github.com"
+          git add secrets/tokens.enc
+          git diff --cached --quiet || (git commit -m "메타 연결 토큰 갱신(암호화)" && git push -q)
