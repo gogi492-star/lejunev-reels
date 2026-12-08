@@ -814,6 +814,30 @@
       "hook": "연말 선물 찾는 분께",
       "cta": "프로필 링크에서 보기",
       "video": "reels/leju_checkersnap_20261212.mp4"
+    },
+    {
+      "date": "2026-12-12 20:50",
+      "product": "리쥬네모볼백",
+      "format": "quiz",
+      "transition": "whip",
+      "text": "bottom",
+      "music": "moody",
+      "hook": "이 동그란 거, 뭘까요?",
+      "cta": "프로필 링크에서 보기",
+      "video": "reels/leju_squareballbag_20261212.mp4",
+      "note": "착용컷 없이 상품컷만(대표님 요청)"
+    },
+    {
+      "date": "2026-12-13 20:50",
+      "product": "리쥬가로셔링",
+      "format": "forwho",
+      "transition": "stack",
+      "text": "top",
+      "music": "acoustic",
+      "hook": "출근 가방 찾는 분께",
+      "cta": "프로필 링크에서 구경",
+      "video": "reels/leju_widthshirring_20261213.mp4",
+      "note": "착용컷 없이 상품컷만(대표님 요청)"
     }
   ]
 }
