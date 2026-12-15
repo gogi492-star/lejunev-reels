@@ -5,6 +5,9 @@
 {"id": "20261207_boston", "time": "2026-12-07 20:50", "video": "reels/leju_bostonroll_s_20261130.mp4",
  "caption": "...", "first_comment": "도매·입점 문의는 DM 주세요 🙂", "threads": true, "threads_text": null}
 
+스레드만 올리기: "ig": false. 영상 없이 글만 스레드에: "video" 칸을 빼면 됨(글만 게시).
+영상 파일이 아직 저장소에 없으면 올리지 않고 '영상 대기'로 남겨 둔다(파일이 들어오면 자동 게시).
+
 결과는 같은 줄의 "ig"(인스타) / "th"(스레드) 칸에 status·id·link·error 로 남긴다(한 번 성공한 곳은 다시 안 올림).
 실행 옵션: --dry (실제 게시 없이 확인), --only ID (그 줄만, 시간 무시)
 """
@@ -47,14 +50,18 @@ def post_ig(tok, item, dry):
 
 
 def post_threads(tok, item, dry):
-    url = item.get("video_url") or RAW + item["video"]
     text = item.get("threads_text") or item["caption"]
     if len(text) > 480:  # 스레드 글 500자 제한(이모지는 더 크게 셈) — 줄 단위로 자름
         text = text[:480].rsplit("\n", 1)[0]
-    if dry: return {"status": "dry", "chars": len(text)}
+    url = item.get("video_url") or (RAW + item["video"] if item.get("video") else None)
+    if dry: return {"status": "dry", "chars": len(text), "kind": "video" if url else "text"}
     T, uid = tok["threads_token"], tok["threads_user_id"]
-    c = call("POST", f"{TH}/{uid}/threads", media_type="VIDEO", video_url=url, text=text, access_token=T)["id"]
-    wait_ready(lambda: call("GET", f"{TH}/{c}", fields="status,error_message", access_token=T).get("status"))
+    if url:
+        c = call("POST", f"{TH}/{uid}/threads", media_type="VIDEO", video_url=url, text=text, access_token=T)["id"]
+        wait_ready(lambda: call("GET", f"{TH}/{c}", fields="status,error_message", access_token=T).get("status"))
+    else:
+        c = call("POST", f"{TH}/{uid}/threads", media_type="TEXT", text=text, access_token=T)["id"]
+        time.sleep(10)
     mid = call("POST", f"{TH}/{uid}/threads_publish", creation_id=c, access_token=T)["id"]
     link = call("GET", f"{TH}/{mid}", fields="permalink", access_token=T).get("permalink")
     return {"status": "published", "id": mid, "link": link, "at": now().strftime("%Y-%m-%d %H:%M")}
@@ -86,7 +93,10 @@ def main():
         if only and it["id"] != only: continue
         ok, late = due(it, t)
         if not only and not ok: continue
-        targets = [("ig", post_ig, "ig_user_id")] + ([("th", post_threads, "threads_user_id")] if it.get("threads", True) else [])
+        if it.get("video") and not it.get("video_url") and not os.path.exists(os.path.join(ROOT, it["video"])):
+            print(f"[{it['id']}] 영상 파일 대기 중({it['video']}) — 파일이 올라오면 게시"); continue
+        targets = ([("ig", post_ig, "ig_user_id")] if it.get("ig", True) and it.get("video") else []) + \
+                  ([("th", post_threads, "threads_user_id")] if it.get("threads", True) else [])
         for key, fn, need in targets:
             cur = it.get(key) or {}
             if cur.get("status") in ("published", "skipped_late"): continue

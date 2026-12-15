@@ -19,27 +19,40 @@ def mask(v):
         print(f"::add-mask::{v}")
 
 
-def _fernet():
+def _keys():
+    """열쇠 후보. 지금 있는 비밀값으로 만든 것이 첫째(저장용). 나중에 META_APP_SECRET 을
+    추가해도 예전에 스레드만으로 저장한 토큰을 읽을 수 있게 다른 조합도 시도한다."""
     from cryptography.fernet import Fernet
     a = os.environ.get("META_APP_SECRET", ""); b = os.environ.get("THREADS_APP_SECRET", "")
-    if not a:
-        raise SystemExit("META_APP_SECRET 비밀값이 없습니다")
-    key = base64.urlsafe_b64encode(hashlib.sha256(f"lejunev|{a}|{b}".encode()).digest())
-    return Fernet(key)
+    if not a and not b:
+        raise SystemExit("META_APP_SECRET 또는 THREADS_APP_SECRET 비밀값이 필요합니다")
+    out = []
+    for x, y in ((a, b), ("", b), (a, "")):
+        if (x or y):
+            k = Fernet(base64.urlsafe_b64encode(hashlib.sha256(f"lejunev|{x}|{y}".encode()).digest()))
+            if k not in out: out.append(k)
+    return out
 
 
 def load_tokens():
     if not os.path.exists(TOKENS):
         return {}
-    d = json.loads(_fernet().decrypt(open(TOKENS, "rb").read()))
-    for k, v in d.items():
-        if "token" in k: mask(v)
+    raw = open(TOKENS, "rb").read()
+    for k in _keys():
+        try:
+            d = json.loads(k.decrypt(raw)); break
+        except Exception:
+            continue
+    else:
+        raise SystemExit("저장된 토큰을 열 수 없습니다(비밀값이 바뀌었을 수 있음). '메타 연결 설정'을 다시 실행하세요.")
+    for k2, v in d.items():
+        if "token" in k2: mask(v)
     return d
 
 
 def save_tokens(d):
     os.makedirs(os.path.dirname(TOKENS), exist_ok=True)
-    open(TOKENS, "wb").write(_fernet().encrypt(json.dumps(d).encode()))
+    open(TOKENS, "wb").write(_keys()[0].encrypt(json.dumps(d).encode()))
 
 
 class MetaError(Exception):
