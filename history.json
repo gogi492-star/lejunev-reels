@@ -838,6 +838,18 @@
       "cta": "프로필 링크에서 구경",
       "video": "reels/leju_widthshirring_20261213.mp4",
       "note": "착용컷 없이 상품컷만(대표님 요청)"
+    },
+    {
+      "date": "2026-12-26 20:50",
+      "product": "제작 과정(뒤집어 박기)",
+      "format": "making-video",
+      "transition": "cut",
+      "text": "top",
+      "music": "lofi+machine sound",
+      "hook": "가방은 왜 뒤집어서 박을까요?",
+      "cta": "어떤 가방일지 댓글로",
+      "video": "reels/making_insideout_20261226.mp4",
+      "note": "실제 봉제 영상. 드라이브 제작이미지 KakaoTalk_20230210_113049753, 113039726 사용"
     }
   ]
 }
