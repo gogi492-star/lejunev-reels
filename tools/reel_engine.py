@@ -22,7 +22,7 @@ config 예시:
 - fx: 0~1(가로 어디를 보여줄지, 기본 0.5)
 - pos: 장면별 글씨 위치 top|center|bottom|low (착용컷에서 가방을 가리지 않게)
 - end.pos: 엔딩 글씨 위치 top|center (기본 아래)
-- top_logo: true면 매 장면 상단 로고(지침서 v2 기본은 꺼짐)
+- top_logo: true면 매 장면 상단 로고(기본은 꺼짐)
 - beats: 장면 길이를 음악 박자 수로 지정(없으면 bpm에 맞춰 약 2초). 장면 전환이 박자에 딱 맞음
 """
 import json, sys, subprocess, tempfile, wave, os, math
@@ -282,7 +282,7 @@ def main(cfg):
         kk = eexp((t - allst[cur]) / max(TR, 0.3)); lw_ = (1 if L_cur else 0) * kk + (1 if L_prv else 0) * (1 - kk)
         if cur == len(sc): fr *= 1 - 0.35 * ease((t - ENDS - 0.3) / 0.8)
         fr *= 1 - SCR * (1 - lw_)
-        if cfg.get("top_logo", False):  # 지침서 v2: 매 영상 상단 고정 로고 넣지 않음(기본 꺼짐)
+        if cfg.get("top_logo", False):  # 매 영상 상단 고정 로고 넣지 않음(기본 꺼짐)
             comp(fr, LOGO, WHITE if lw_ < 0.5 else INK, W / 2 - lw / 2, 118, 1.0 if cfg.get("instant") else ease(t / 0.6))
         # 장면 글씨
         for i in range(len(sc)):
