@@ -60,8 +60,11 @@ class MetaError(Exception):
 
 
 def call(method, url, **params):
-    r = requests.request(method, url, params=params if method == "GET" else None,
-                         data=None if method == "GET" else params, timeout=60)
+    try:
+        r = requests.request(method, url, params=params if method == "GET" else None,
+                             data=None if method == "GET" else params, timeout=60)
+    except requests.RequestException as e:  # 원문에는 열쇠가 든 주소가 들어 있어 공개 기록에 남기지 않는다
+        raise MetaError(f"연결 실패({type(e).__name__})") from None
     try:
         j = r.json()
     except Exception:

@@ -2,7 +2,10 @@ name: 릴스 자동 게시 (인스타·스레드)
 
 on:
   schedule:
-    - cron: "*/15 * * * *"   # 15분마다 예약표 확인 (깃허브 사정으로 몇 분 늦을 수 있음)
+    - cron: "*/15 * * * *"   # 실제로는 깃허브 사정으로 몇 시간씩 벌어진다 → 아래 '시간 기다리기'로 맞춘다
+  push:
+    branches: [main]
+    paths: ["schedule/queue.json"]   # 예약표가 바뀌면 바로 확인
   workflow_dispatch:
     inputs:
       only:
@@ -23,14 +26,27 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -q requests cryptography
+      - name: 시간 기다리기 (다음 게시가 5시간 안이면 켜 둔 채로 기다림)
+        if: ${{ !inputs.only && !inputs.dry }}
+        run: |
+          END=$((SECONDS + 18000))
+          while true; do
+            LEFT=$(python tools/meta_publish.py --next)
+            if [ "$LEFT" -le 0 ]; then break; fi
+            if [ $((SECONDS + LEFT)) -gt "$END" ]; then echo "다음 게시까지 ${LEFT}초 — 다음 실행에 맡김"; break; fi
+            sleep $(( LEFT < 60 ? LEFT : 60 ))
+            git pull -q --ff-only || true
+          done
       - name: 게시
         env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
           META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
           THREADS_APP_SECRET: ${{ secrets.THREADS_APP_SECRET }}
           ONLY: ${{ inputs.only }}
@@ -44,8 +60,12 @@ jobs:
         run: |
           git config user.name "lejunev-bot"
           git config user.email "lejunev-bot@users.noreply.github.com"
-          git add schedule/queue.json secrets/tokens.enc 2>/dev/null || true
+          for f in schedule/queue.json secrets/tokens.enc secrets/ig.enc; do if [ -f "$f" ]; then git add "$f"; fi; done
           if ! git diff --cached --quiet; then
             git commit -m "자동 게시 결과 기록"
-            git pull --rebase -q && git push -q
+            for n in 1 2 3; do   # 기록이 안 남으면 같은 글이 또 올라가므로 세 번까지 다시 시도
+              if git pull --rebase -X theirs -q && git push -q; then exit 0; fi
+              git rebase --abort 2>/dev/null || true; sleep 5
+            done
+            exit 1
           fi

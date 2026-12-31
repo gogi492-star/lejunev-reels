@@ -5,15 +5,17 @@
 {"id": "20261207_boston", "time": "2026-12-07 20:50", "video": "reels/leju_bostonroll_s_20261130.mp4",
  "caption": "...", "first_comment": "도매·입점 문의는 DM 주세요 🙂", "threads": true, "threads_text": null}
 
+사진 여러 장(넘겨 보는 글)은 "video" 대신 "images": ["cards/폴더/card_1.jpg", ...] (jpg 2~10장, 인스타만).
 스레드만 올리기: "ig": false. 영상 없이 글만 스레드에: "video" 칸을 빼면 됨(글만 게시).
 영상 파일이 아직 저장소에 없으면 올리지 않고 '영상 대기'로 남겨 둔다(파일이 들어오면 자동 게시).
 
 결과는 같은 줄의 "ig"(인스타) / "th"(스레드) 칸에 status·id·link·error 로 남긴다(한 번 성공한 곳은 다시 안 올림).
-실행 옵션: --dry (실제 게시 없이 확인), --only ID (그 줄만, 시간 무시)
+실행 옵션: --dry (실제 게시 없이 확인), --only ID (그 줄만, 시간 무시), --next (다음 게시까지 남은 초를 출력, 없으면 -1)
 """
 import json, os, sys, time, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from meta_common import ROOT, FB, TH, call, load_tokens, save_tokens, wait_ready, MetaError
+import ig_direct
 
 KST = dt.timezone(dt.timedelta(hours=9))
 QUEUE = os.path.join(ROOT, "schedule", "queue.json")
@@ -30,22 +32,40 @@ def due(item, t):
     return at <= t, (t - at).total_seconds() / 3600
 
 
+def media(item):
+    """이 줄이 쓰는 저장소 파일들."""
+    return item.get("images") or ([item["video"]] if item.get("video") else [])
+
+
+def ig_container(H, T, ig, item):
+    if item.get("images"):
+        imgs = item["images"]
+        if not 2 <= len(imgs) <= 10: raise MetaError("사진은 2~10장이어야 합니다")
+        kids = [call("POST", f"{H}/{ig}/media", image_url=RAW + p, is_carousel_item="true", access_token=T)["id"] for p in imgs]
+        return call("POST", f"{H}/{ig}/media", media_type="CAROUSEL", children=",".join(kids),
+                    caption=item["caption"], access_token=T)["id"]
+    return call("POST", f"{H}/{ig}/media", media_type="REELS", video_url=item.get("video_url") or RAW + item["video"],
+                caption=item["caption"], share_to_feed="true", access_token=T)["id"]
+
+
 def post_ig(tok, item, dry):
-    url = item.get("video_url") or RAW + item["video"]
-    if dry: return {"status": "dry", "video_url": url}
-    T, ig = tok["ig_page_token"], tok["ig_user_id"]
-    c = call("POST", f"{FB}/{ig}/media", media_type="REELS", video_url=url, caption=item["caption"],
-             share_to_feed="true", access_token=T)["id"]
-    wait_ready(lambda: call("GET", f"{FB}/{c}", fields="status_code", access_token=T).get("status_code"))
-    mid = call("POST", f"{FB}/{ig}/media_publish", creation_id=c, access_token=T)["id"]
-    link = call("GET", f"{FB}/{mid}", fields="permalink", access_token=T).get("permalink")
-    res = {"status": "published", "id": mid, "link": link, "at": now().strftime("%Y-%m-%d %H:%M")}
+    if dry: return {"status": "dry", "media": item.get("video_url") or media(item)}
+    H, T, ig = tok.get("ig_host", FB), tok["ig_page_token"], tok["ig_user_id"]
+    c = ig_container(H, T, ig, item)
+    wait_ready(lambda: call("GET", f"{H}/{c}", fields="status_code", access_token=T).get("status_code"))
+    mid = call("POST", f"{H}/{ig}/media_publish", creation_id=c, access_token=T)["id"]
+    res = {"status": "published", "id": mid, "at": now().strftime("%Y-%m-%d %H:%M")}
+    # 여기부터는 이미 게시된 뒤라, 실패해도 오류로 돌리지 않는다(다시 올라가는 것 방지)
+    try:
+        res["link"] = call("GET", f"{H}/{mid}", fields="permalink", access_token=T).get("permalink")
+    except Exception as e:
+        res["link_error"] = str(e)[:200]
     if item.get("first_comment"):
         try:
-            call("POST", f"{FB}/{mid}/comments", message=item["first_comment"], access_token=T)
+            call("POST", f"{H}/{mid}/comments", message=item["first_comment"], access_token=T)
             res["first_comment"] = "ok"
-        except MetaError as e:
-            res["first_comment"] = f"실패: {e}"
+        except Exception as e:
+            res["first_comment"] = f"실패: {str(e)[:200]}"
     return res
 
 
@@ -78,11 +98,37 @@ def refresh_threads(tok):
     return True
 
 
+def wants_th(it):
+    """스레드에도 올릴 줄인가. 사진 여러 장 글은 인스타만."""
+    return it.get("threads", True) and not it.get("images")
+
+
+def next_due(q, t):
+    """아직 안 올린 줄 가운데 가장 빠른 것까지 남은 초. 이미 지났으면 0, 없으면 -1."""
+    left = []
+    for it in q["posts"]:
+        want = (["ig"] if it.get("ig", True) and (media(it) or it.get("video_url")) else []) + (["th"] if wants_th(it) else [])
+        st = [it[k] if isinstance(it.get(k), dict) else {} for k in want]
+        if all(s.get("status") in ("published", "skipped_late") or s.get("tries", 0) >= 3 for s in st): continue
+        _, late = due(it, t)
+        if late > LATE_LIMIT_H: continue
+        left.append(max(0, int(-late * 3600)))
+    return min(left) if left else -1
+
+
 def main():
+    if "--next" in sys.argv:
+        print(next_due(json.load(open(QUEUE)), now())); return
     dry = "--dry" in sys.argv
     only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
     q = json.load(open(QUEUE))
     tok = {} if dry else load_tokens()
+    if not dry:
+        try:
+            c = ig_direct.connect()
+            if c: tok.update(ig_host=c["host"], ig_page_token=c["token"], ig_user_id=c["uid"])
+        except Exception as e:
+            print(f"::warning::인스타 연결 실패: {e}")
     changed = False
     if not dry:
         try: changed = refresh_threads(tok)
@@ -93,12 +139,13 @@ def main():
         if only and it["id"] != only: continue
         ok, late = due(it, t)
         if not only and not ok: continue
-        if it.get("video") and not it.get("video_url") and not os.path.exists(os.path.join(ROOT, it["video"])):
-            print(f"[{it['id']}] 영상 파일 대기 중({it['video']}) — 파일이 올라오면 게시"); continue
-        targets = ([("ig", post_ig, "ig_user_id")] if it.get("ig", True) and it.get("video") else []) + \
-                  ([("th", post_threads, "threads_user_id")] if it.get("threads", True) else [])
+        missing = [] if it.get("video_url") else [p for p in media(it) if not os.path.exists(os.path.join(ROOT, p))]
+        if missing:
+            print(f"[{it['id']}] 파일 대기 중({', '.join(missing)}) — 파일이 올라오면 게시"); continue
+        targets = ([("ig", post_ig, "ig_user_id")] if it.get("ig", True) and (media(it) or it.get("video_url")) else []) + \
+                  ([("th", post_threads, "threads_user_id")] if wants_th(it) else [])
         for key, fn, need in targets:
-            cur = it.get(key) or {}
+            cur = it.get(key) if isinstance(it.get(key), dict) else {}
             if cur.get("status") in ("published", "skipped_late"): continue
             if not only and late > LATE_LIMIT_H:
                 it[key] = {"status": "skipped_late", "note": f"예정보다 {late:.0f}시간 늦어 건너뜀"}; qchanged = True; continue
