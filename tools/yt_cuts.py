@@ -27,7 +27,7 @@ def main(path, fonts):
         assert g.getlength(k["new"]) < 1000, k["new"]
         d.text((W / 2, 312), k["new"], font=g, fill=YEL, anchor="mm")
         s = F(66); assert s.getlength(k["sub"]) < 960, k["sub"]
-        d.text((W / 2, 1455), k["sub"], font=s, fill="white", anchor="mm", stroke_width=9, stroke_fill=BLK)
+        d.text((W / 2, k.get("sy", 1455)), k["sub"], font=s, fill="white", anchor="mm", stroke_width=9, stroke_fill=BLK)
         return L
     tmp = tempfile.mkdtemp(); dur = b * len(cuts); out = os.path.join(here, c["out"])
     reel_engine.music(f"{tmp}/a.wav", dur, [], c.get("music", "bouncy"))
