@@ -862,6 +862,18 @@
       "cta": "몇 개까지 참을 수 있어요?",
       "video": "reels/store_dontcome_20261231.mp4",
       "note": "대표님 매장 실제 영상. 대표님 요청으로 새벽 바로 게시"
+    },
+    {
+      "date": "2027-01-01 11:00",
+      "product": "조쿨백팩·피너츠포켓백팩·스후포배낭",
+      "format": "carousel",
+      "text": "top",
+      "hook": "스누피 백팩 셋, 나한테 맞는 건?",
+      "cta": "1번, 2번, 3번 중에 뭐예요?",
+      "images": "cards/snoopy_backpack3_20270101",
+      "link": "https://www.instagram.com/p/Dhor_RVCP01/",
+      "expect": "7일 안에 저장 5번 이상",
+      "note": "첫 비교 사진 글. 메트리쿨로 게시. 1월 8일 이후 판정"
     }
   ]
 }
